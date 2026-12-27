@@ -85,6 +85,10 @@ typedef struct {
     uint32_t ipc_entry_object;
     uint32_t ipc_entry_size;
     uint32_t ipc_port_kobject;
+
+    /* Legacy 39-bit kernel VA layout (0xfffffff... kernel).  42-bit
+     * 0xfffffe... targets leave this zero. */
+    uint32_t legacy_va39;
 } KRWDuoRemoteCallOffsets;
 
 static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets24A94425 = {
@@ -208,6 +212,7 @@ typedef enum {
     KRWDuoRemoteCallTargetUnsupported = 0,
     KRWDuoRemoteCallTarget24A94425,
     KRWDuoRemoteCallTarget24A446,
+    KRWDuoRemoteCallTarget24A446Phone15,
 } KRWDuoRemoteCallTarget;
 
 static inline int KRWDuoSystemValueEquals(const char *name,
@@ -234,6 +239,9 @@ static inline KRWDuoRemoteCallTarget KRWDuoRemoteCallCurrentTarget(void)
         } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone19,2") &&
                    KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
             target = KRWDuoRemoteCallTarget24A446;
+        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone15,4") &&
+                   KRWDuoSystemValueEquals("kern.osversion", "24A446")) {
+            target = KRWDuoRemoteCallTarget24A446Phone15;
         } else {
             target = KRWDuoRemoteCallTargetUnsupported;
         }
@@ -256,6 +264,42 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.allproc = UINT64_C(0xfffffe000b7c8840);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffe000b87f948);
             offsets.platform_task_policy = UINT64_C(0xfffffe0007ee4d88);
+        });
+        return &offsets;
+    }
+    if (target == KRWDuoRemoteCallTarget24A446Phone15) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            // iPhone15,4 / 24A446 (A16, legacy 39-bit 0xfffffff...
+            // kernel).  The offsets are the exact lara profile values for
+            // iPhone15,4-24a446; task lookup uses proc->p_proc_ro->pr_task
+            // because this build does not store task directly in struct proc.
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = UINT64_C(0xfffffff00af58180);
+            offsets.pid_hash_descriptor = UINT64_C(0xfffffff00af97108);
+            offsets.platform_task_policy = 0;
+            offsets.proc_task = 0;
+            offsets.task_shared_region_slide = 0x644;
+            offsets.thread_task_threads = 0x400;
+            offsets.thread_t_tro = 0x410;
+            offsets.thread_control_port = 0x448;
+            offsets.thread_machine_user_state = 0x110;
+            offsets.thread_machine_kstackptr = 0x150;
+            offsets.thread_machine_cpu_data = 0x1b8;
+            offsets.thread_rop_pid = 0x1c8;
+            offsets.thread_jop_pid = 0x1d0;
+            offsets.thread_mutex_lck_mtx_data = 0x438;
+            offsets.thread_ctid = 0x4e8;
+            offsets.thread_mach_exc_os_reason = 0x3b0;
+            offsets.thread_mach_exc_type = 0x3b4;
+            offsets.thread_mach_exc_code = 0x3b8;
+            offsets.thread_mach_exc_subcode = 0x3c0;
+            offsets.thread_ipc_active = 0x42b;
+            offsets.thread_ast = 0x42c;
+            offsets.thread_size = 0x5d0;
+            offsets.thread_zone_element_size = 0x7d0;
+            offsets.legacy_va39 = 1;
         });
         return &offsets;
     }

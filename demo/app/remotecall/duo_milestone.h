@@ -27,6 +27,11 @@ FOUNDATION_EXPORT BOOL krw_duo_attach_worker_io(
     RCDuoWorkerIO *io, NSError **error);
 FOUNDATION_EXPORT void krw_duo_detach_worker_io(void);
 
+/// Shared kernel-pointer decoding for the worker I/O process.  These use the
+/// exact target's 39-bit or 42-bit kernel VA layout.
+FOUNDATION_EXPORT BOOL RCDuoWorkerIsKernelPointer(uint64_t value);
+FOUNDATION_EXPORT uint64_t RCDuoWorkerCanonicalizePointer(uint64_t raw);
+
 /// Contained TRO handoff proof using only threads created by this process.
 FOUNDATION_EXPORT BOOL krw_duo_owned_helper_probe(
     RCDuoWorkerIO *io, const _Atomic BOOL *expired,

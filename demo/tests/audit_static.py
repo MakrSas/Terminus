@@ -29,17 +29,21 @@ def main() -> None:
     for value in (
         "iPhone12,8",
         "24B156",
+        "iPhone15,4",
         "iPhone19,2",
         "24A446",
         "iPhone19,4",
         "24A94425",
+        "RCDemoTargetPhone15_24A446",
     ):
         assert value in targets
     assert "RCDemoTargetUnsupported" in runner
     assert "krw_duo_remote_call" in runner
+    assert "RCDemoTargetPhone15_24A446" in runner
     assert "bulk_session.open" in lease
 
     duo = read(APP / "remotecall" / "duo_milestone.m")
+    worker = read(APP / "remotecall" / "duo_worker_io.m")
     offsets = read(APP / "remotecall" / "offsets_24a94425.h")
     for invariant in (
         "RCPrepareCrossProcessExceptionReply",
@@ -49,9 +53,49 @@ def main() -> None:
         "krw_duo_remote_call",
         "restore=outer-run-loop",
         "24A446 final nested run loop is disabled",
+        "KRWDuoRemoteCallTarget24A446Phone15",
+        "RCTaskForProc",
+        "unavailable-no-ptrauth",
+        "RCDuoWorkerIsKernelPointer",
+        "RCDuoWorkerCanonicalizePointer",
+        "RCFindTROStackSlot",
+        "proc.p_proc_ro",
+        "proc_ro.pr_task",
     ):
         assert invariant in duo
-    for value in ("0xfffffe000b7c8840", "0xfffffe000b87f948"):
+    for invariant in (
+        "RCDuoWorkerIsKernelPointer",
+        "RCDuoWorkerCanonicalizePointer",
+        "RCIOWorkerFindTROSlot",
+        "script_signature=SCAN",
+    ):
+        assert invariant in worker
+    run_start = duo.index("static BOOL RCRunDuoRemoteCall(")
+    run_end = duo.index("BOOL krw_duo_remotecall_getpid(")
+    run_body = duo[run_start:run_end]
+    assert "selfTask = selfProc + o->proc_task" not in run_body
+    assert "targetTask = targetProc + o->proc_task" not in run_body
+    assert "RCTaskForProc(selfProc, &selfTask" in run_body
+    assert "RCTaskForProc(targetProc, &targetTask" in run_body
+    assert "localPACAvailable &&" in run_body
+    assert "RCPreparePACSigner(selfTask" in run_body
+    assert "RC DUO HOST local_pacia=%@" in run_body
+    for value in (
+        "0xfffffe000b7c8840",
+        "0xfffffe000b87f948",
+        "\"iPhone15,4\"",
+        "KRWDuoRemoteCallTarget24A446Phone15",
+        "0xfffffff00af58180",
+        "0xfffffff00af97108",
+        "offsets.proc_task = 0;",
+        "offsets.legacy_va39 = 1;",
+        "0x644",
+        "0x410",
+        "0x42b",
+        "0x4e8",
+        "0x5d0",
+        "0x7d0",
+    ):
         assert value in offsets
 
     print("PASS")

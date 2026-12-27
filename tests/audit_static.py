@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import hashlib
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,7 @@ def main() -> None:
         ("iPhone12,3", "24B156"),
         ("iPhone12,8", "24B156"),
         ("iPhone12,8", "24A446"),
+        ("iPhone15,4", "24A446"),
         ("iPhone19,2", "24A446"),
         ("iPhone19,4", "24A94425"),
         ("iPhone19,4", "24C65"),
@@ -75,6 +77,41 @@ def main() -> None:
     assert "return UsesH12NativeReadCarrier(_profile);" in engine
     assert '#import "kaslr_slide.h"' in engine
     assert "kslide_resolve(" in engine
+    assert "sourceSubtype != 11" in engine
+    assert "sourceSubtype != 3" in engine
+    profile_row = profiles[
+        profiles.index('.identifier = "iphone15,4-24A446"'):profiles.index(
+            '.identifier = "iphone19,2-24A446"'
+        )
+    ]
+    assert ".hwxCPUSubtype = 6," in profile_row
+    assert ".zeroTemplate = \"zero_h18_template\"," in profile_row
+    assert ".zeroMapCount = 2," in profile_row
+    assert ".readPostObjectLinkOffset = 0x2710," in profile_row
+    assert "KRWCapabilityTransientZeroWrite" in profile_row
+    assert "KRWCapabilityNoTargetZero" not in profile_row
+    profile = json.loads(
+        read(ROOT / "device_profiles" / "iphone15,4-24a446.json")
+    )
+    assert profile["machine"] == "iPhone15,4"
+    assert profile["build"] == "24A446"
+    assert profile["status"] == "runtime-validated"
+    assert profile["runtime_validated"] is True
+    assert profile["templates_validated"] is True
+    validation = profile["runtime_validation"]
+    assert validation["capabilities"] == "0xbff"
+    assert validation["evidence_sha256"]["demo_log"] == (
+        "6b962048fceae9c0f6a7e6010a2fafd4f7ac1998603305e77faa7752038c268b"
+    )
+    assert profile["kernel_sha256"] == (
+        "b508b34e17ded04ea54c51399bc486592fb75b8d4629b9bf0c30fbc36d0071b2"
+    )
+    assert profile["addresses"]["scratch_base"] == "0xfffffff00af9d000"
+    assert profile["evidence"]["hwx_cpu_subtype"] == 6
+    assert (
+        "| iPhone 15 (`iPhone15,4`) | 27.0.1 | `24A446` |" in readme
+    )
+    assert "Terminus still needs an on-device Demo run" not in readme
     assert "https://x.com/ecc521" in readme
     assert "ecdsa521" not in readme
     assert "https://github.com/alfiecg24/libgrabkernel2" in readme
