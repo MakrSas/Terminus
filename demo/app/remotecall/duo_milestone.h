@@ -163,4 +163,37 @@ FOUNDATION_EXPORT BOOL krw_duo_remote_call(
     krw_log_block_t _Nullable logger,
     NSError **error);
 
+/// Persistent SpringBoard RemoteCall session. The body runs while SpringBoard's
+/// parked head thread is held on the 0x401 return sentinel. Every dispatch
+/// temporarily resumes only that thread for one function call and returns it
+/// to the sentinel. When the body returns, the original thread state and task
+/// guard are restored exactly as for the one-shot paths.
+typedef struct RCDuoRemoteSession RCDuoRemoteSession;
+
+FOUNDATION_EXPORT BOOL krw_duo_remote_session_run(
+    BOOL (^body)(RCDuoRemoteSession *session, NSError **error),
+    krw_log_block_t _Nullable logger,
+    NSError **error);
+
+/// Calls a function inside the active session. `localFunction` must point
+/// into this process's dyld shared cache; it is translated by the session
+/// shared-cache slide. Up to 8 arguments in x0...x7 and 10 callee-saved
+/// values in x19...x28 are supported.
+FOUNDATION_EXPORT BOOL RCDuoRemoteSessionDispatch(
+    RCDuoRemoteSession *session, uint64_t localFunction,
+    const uint64_t * _Nullable arguments, NSUInteger argumentCount,
+    const uint64_t * _Nullable calleeSaved, NSUInteger calleeSavedCount,
+    uint64_t * _Nullable result, NSError **error);
+
+/// Remote user-memory access through shared-cache load/store gadgets executed
+/// on the parked SpringBoard thread. Supports arbitrary alignment and length.
+FOUNDATION_EXPORT BOOL RCDuoRemoteSessionReadMemory(
+    RCDuoRemoteSession *session, uint64_t address, void *output,
+    size_t size, NSError **error);
+FOUNDATION_EXPORT BOOL RCDuoRemoteSessionWriteMemory(
+    RCDuoRemoteSession *session, uint64_t address, const void *input,
+    size_t size, NSError **error);
+FOUNDATION_EXPORT pid_t RCDuoRemoteSessionTargetPID(
+    RCDuoRemoteSession *session);
+
 NS_ASSUME_NONNULL_END

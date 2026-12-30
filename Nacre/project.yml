@@ -1,0 +1,102 @@
+name: Nacre
+options:
+  bundleIdPrefix: app.nacre
+  deploymentTarget:
+    iOS: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "27.0"
+    CLANG_ENABLE_OBJC_ARC: YES
+    GCC_C_LANGUAGE_STANDARD: gnu17
+targets:
+  Nacre:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - "Native/CyanideHome/LICENSE*"
+          - "Native/CyanideHome/NOTICE*"
+      - path: ../resources
+        includes:
+          - "*.hwx"
+        buildPhase: resources
+      - path: ../sources/krw
+        includes:
+          - "*.h"
+          - "*.m"
+      - path: ../sources/kaslr
+        includes:
+          - "kaslr_log.h"
+          - "kaslr_slide.h"
+          - "kaslr_slide.c"
+          - "leak.h"
+          - "leak.c"
+      - path: ../third_party/libgrabkernel2/src
+        includes:
+          - "*.m"
+      - path: ../third_party/libgrabkernel2/include
+        includes:
+          - "*.h"
+      - path: ../third_party/partial/src
+        includes:
+          - "partial.m"
+      - path: ../third_party/partial/include
+        includes:
+          - "*.h"
+      - path: ../demo/app/remotecall
+        includes:
+          - "duo_milestone.h"
+          - "duo_milestone.m"
+          - "duo_worker_io.h"
+          - "duo_worker_io.m"
+          - "offsets_24a94425.h"
+      - path: ../demo/app
+        includes:
+          - "demo_target.h"
+          - "demo_target.m"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nacre.studio
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        "ARCHS[sdk=iphoneos*]": arm64e
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/Sources/Native"
+          - "$(SRCROOT)/../sources/krw"
+          - "$(SRCROOT)/../sources/kaslr"
+          - "$(SRCROOT)/../third_party/libgrabkernel2/include"
+          - "$(SRCROOT)/../third_party/partial/include"
+          - "$(SRCROOT)/../demo/app"
+          - "$(SRCROOT)/../demo/app/remotecall"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-lcompression"
+          - "-lz"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Native/Nacre-Bridging-Header.h
+  NacreChecks:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Nacre
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nacre.studio.checks
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Nacre.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Nacre"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  Nacre:
+    build:
+      targets:
+        Nacre: all
+        NacreChecks: [test]
+    test:
+      targets:
+        - NacreChecks
